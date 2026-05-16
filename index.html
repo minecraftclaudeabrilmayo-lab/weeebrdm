@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>VOLTA — Archive of Fleeting Things</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,900;1,400;1,700&family=DM+Mono:wght@300;400&family=Cormorant+Garamond:ital,wght@0,300;1,300;1,600&display=swap" rel="stylesheet">
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --ink:    #0f0d0a;
+      --cream:  #f5f0e8;
+      --rust:   #b94a2c;
+      --gold:   #c9a84c;
+      --mist:   #d6cfc3;
+      --dim:    #6b6358;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--cream);
+      color: var(--ink);
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      letter-spacing: 0.02em;
+      overflow-x: hidden;
+      cursor: none;
+    }
+
+    /* ── Custom cursor ── */
+    #cursor {
+      position: fixed; z-index: 9999; pointer-events: none;
+      width: 10px; height: 10px;
+      border: 1.5px solid var(--rust);
+      border-radius: 50%;
+      transform: translate(-50%,-50%);
+      transition: width .2s, height .2s, background .2s;
+      mix-blend-mode: multiply;
+    }
+    #cursor.big {
+      width: 48px; height: 48px;
+      background: rgba(185,74,44,.08);
+    }
+
+    /* ── Grain overlay ── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: 9000;
+      pointer-events: none;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+      opacity: 0.45;
+    }
+
+    /* ── NAV ── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 1.4rem 2.8rem;
+      mix-blend-mode: multiply;
+    }
+    .nav-logo {
+      font-family: 'Playfair Display', serif;
+      font-weight: 900; font-size: 1.1rem;
+      letter-spacing: .25em; text-transform: uppercase;
+      color: var(--ink);
+    }
+    .nav-links { display: flex; gap: 2.5rem; }
+    .nav-links a {
+      text-decoration: none; color: var(--dim);
+      font-size: 10px; letter-spacing: .18em; text-transform: uppercase;
+      position: relative; padding-bottom: 2px;
+      transition: color .3s;
+    }
+    .nav-links a::after {
+      content: ''; position: absolute; bottom: 0; left: 0;
+      width: 0; height: 1px; background: var(--rust);
+      transition: width .35s cubic-bezier(.4,0,.2,1);
+    }
+    .nav-links a:hover { color: var(--rust); }
+    .nav-links a:hover::after { width: 100%; }
+
+    /* ── HERO ── */
+    .hero {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: auto 1fr auto;
+      padding: 7rem 2.8rem 3rem;
+      gap: 0;
+      position: relative;
+    }
+
+    .hero-number {
+      grid-column: 1; grid-row: 1;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(6rem, 18vw, 16rem);
+      font-weight: 300;
+      line-height: .85;
+      color: var(--mist);
+      user-select: none;
+      animation: fadeUp 1.2s cubic-bezier(.2,0,.1,1) both;
+    }
+
+    .hero-eyebrow {
+      grid-column: 2; grid-row: 1;
+      align-self: end;
+      font-size: 9px; letter-spacing: .3em; text-transform: uppercase;
+      color: var(--rust);
+      padding-bottom: .6rem;
+      animation: fadeUp 1.2s .15s cubic-bezier(.2,0,.1,1) both;
+    }
+
+    .hero-title {
+      grid-column: 1 / -1; grid-row: 2;
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(2.8rem, 8vw, 7.5rem);
+      font-weight: 900;
+      line-height: 1.0;
+      letter-spacing: -.02em;
+      max-width: 14ch;
+      z-index: 2;
+      animation: fadeUp 1.2s .3s cubic-bezier(.2,0,.1,1) both;
+    }
+
+    .hero-title em {
+      font-style: italic;
+      color: var(--rust);
+    }
+
+    .hero-right {
+      grid-column: 2; grid-row: 2;
+      display: flex; flex-direction: column;
+      justify-content: flex-end; align-items: flex-end;
+      padding-bottom: 2rem;
+      animation: fadeUp 1.2s .5s cubic-bezier(.2,0,.1,1) both;
+    }
+
+    .hero-desc {
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-size: 1.15rem;
+      line-height: 1.7;
+      color: var(--dim);
+      max-width: 28ch;
+      text-align: right;
+    }
+
+    .hero-cta {
+      margin-top: 2.2rem;
+      display: inline-flex; align-items: center; gap: .8rem;
+      font-size: 9px; letter-spacing: .22em; text-transform: uppercase;
+      color: var(--ink); text-decoration: none;
+      border-bottom: 1px solid var(--ink);
+      padding-bottom: 4px;
+      transition: color .3s, border-color .3s;
+    }
+    .hero-cta:hover { color: var(--rust); border-color: var(--rust); }
+    .hero-cta svg { transition: transform .3s; }
+    .hero-cta:hover svg { transform: translateX(5px); }
+
+    .hero-rule {
+      grid-column: 1 / -1; grid-row: 3;
+      display: flex; align-items: center; gap: 2rem;
+      padding-top: 3rem;
+      animation: fadeUp 1.2s .65s cubic-bezier(.2,0,.1,1) both;
+    }
+    .hero-rule hr {
+      flex: 1; border: none; border-top: 1px solid var(--mist);
+    }
+    .hero-rule span {
+      font-size: 9px; letter-spacing: .22em; text-transform: uppercase; color: var(--mist);
+    }
+
+    /* ── MARQUEE ── */
+    .marquee-wrap {
+      overflow: hidden;
+      border-top: 1px solid var(--mist);
+      border-bottom: 1px solid var(--mist);
+      padding: .7rem 0;
+      background: var(--ink);
+    }
+    .marquee-track {
+      display: flex; gap: 0;
+      white-space: nowrap;
+      animation: marquee 22s linear infinite;
+    }
+    .marquee-track span {
+      display: inline-block;
+      font-family: 'Playfair Display', serif;
+      font-style: italic;
+      font-size: 1.05rem;
+      color: var(--cream);
+      padding: 0 3rem;
+    }
+    .marquee-track .dot {
+      color: var(--rust);
+      font-style: normal;
+      padding: 0;
+    }
+    @keyframes marquee {
+      from { transform: translateX(0); }
+      to   { transform: translateX(-50%); }
+    }
+
+    /* ── GRID SECTION ── */
+    .section {
+      padding: 6rem 2.8rem;
+    }
+
+    .section-header {
+      display: flex; align-items: baseline; justify-content: space-between;
+      margin-bottom: 3rem;
+      border-top: 1px solid var(--mist);
+      padding-top: 1.5rem;
+    }
+    .section-label {
+      font-size: 9px; letter-spacing: .28em; text-transform: uppercase; color: var(--dim);
+    }
+    .section-title {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(1.6rem, 4vw, 3rem);
+      font-weight: 900;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2px;
+    }
+
+    .card {
+      position: relative;
+      overflow: hidden;
+      aspect-ratio: 3/4;
+      background: var(--ink);
+      cursor: none;
+    }
+
+    .card-bg {
+      position: absolute; inset: 0;
+      transition: transform .7s cubic-bezier(.2,0,.1,1);
+    }
+    .card:hover .card-bg { transform: scale(1.06); }
+
+    .card-1 .card-bg { background: linear-gradient(135deg, #1a1008 0%, #3d2b1a 40%, #6b3d22 100%); }
+    .card-2 .card-bg { background: linear-gradient(160deg, #0d1a18 0%, #1a3830 50%, #2d5c4e 100%); }
+    .card-3 .card-bg { background: linear-gradient(110deg, #150d1a 0%, #2e1a3d 50%, #4a2d6b 100%); }
+
+    /* geometric decoration inside cards */
+    .card::before {
+      content: '';
+      position: absolute; inset: 0; z-index: 1;
+      opacity: .18;
+    }
+    .card-1::before { background: radial-gradient(ellipse at 30% 70%, var(--gold) 0%, transparent 60%); }
+    .card-2::before { background: radial-gradient(ellipse at 70% 30%, #4ecdc4 0%, transparent 60%); }
+    .card-3::before { background: radial-gradient(ellipse at 50% 80%, var(--rust) 0%, transparent 60%); }
+
+    .card-lines {
+      position: absolute; inset: 0; z-index: 2;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .card-lines svg { opacity: .12; }
+
+    .card-content {
+      position: absolute; inset: 0; z-index: 3;
+      display: flex; flex-direction: column;
+      justify-content: flex-end;
+      padding: 2rem 1.8rem;
+    }
+
+    .card-tag {
+      font-size: 8px; letter-spacing: .28em; text-transform: uppercase;
+      color: var(--gold); margin-bottom: .8rem;
+    }
+    .card-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.5rem; font-weight: 900;
+      line-height: 1.15; color: var(--cream);
+      margin-bottom: .6rem;
+    }
+    .card-meta {
+      font-size: 9px; letter-spacing: .14em;
+      color: rgba(245,240,232,.4);
+    }
+
+    .card-number {
+      position: absolute; top: 1.5rem; right: 1.8rem; z-index: 4;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 3.5rem; font-weight: 300;
+      color: rgba(245,240,232,.07);
+      line-height: 1;
+    }
+
+    /* ── QUOTE SECTION ── */
+    .quote-section {
+      padding: 8rem 2.8rem;
+      display: grid;
+      grid-template-columns: 3fr 2fr;
+      gap: 5rem;
+      align-items: center;
+      background: var(--ink);
+      color: var(--cream);
+    }
+
+    .quote-mark {
+      font-family: 'Playfair Display', serif;
+      font-size: 10rem; line-height: .7;
+      color: var(--rust);
+      margin-bottom: 1rem;
+    }
+    .quote-text {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(1.6rem, 3.5vw, 2.8rem);
+      font-style: italic;
+      font-weight: 300;
+      line-height: 1.45;
+      letter-spacing: -.01em;
+    }
+    .quote-attr {
+      margin-top: 2rem;
+      font-size: 9px; letter-spacing: .28em; text-transform: uppercase;
+      color: var(--gold);
+    }
+
+    .quote-right {
+      display: flex; flex-direction: column; gap: 2.5rem;
+    }
+    .stat-item { border-top: 1px solid rgba(245,240,232,.1); padding-top: 1.5rem; }
+    .stat-num {
+      font-family: 'Playfair Display', serif;
+      font-size: 3.2rem; font-weight: 900;
+      color: var(--cream); line-height: 1;
+      margin-bottom: .3rem;
+    }
+    .stat-num em { color: var(--rust); font-style: normal; }
+    .stat-desc { font-size: 10px; letter-spacing: .15em; color: rgba(245,240,232,.4); text-transform: uppercase; }
+
+    /* ── FOOTER ── */
+    footer {
+      padding: 4rem 2.8rem 3rem;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: end;
+      border-top: 1px solid var(--mist);
+    }
+    .footer-left { display: flex; flex-direction: column; gap: 1rem; }
+    .footer-copy { font-size: 9px; letter-spacing: .15em; color: var(--dim); }
+    .footer-links { display: flex; gap: 2rem; }
+    .footer-links a {
+      font-size: 9px; letter-spacing: .18em; text-transform: uppercase;
+      color: var(--dim); text-decoration: none;
+      transition: color .3s;
+    }
+    .footer-links a:hover { color: var(--rust); }
+
+    .footer-center {
+      font-family: 'Playfair Display', serif;
+      font-size: 3rem; font-weight: 900;
+      letter-spacing: -.03em;
+      text-align: center;
+    }
+
+    .footer-right {
+      text-align: right;
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-size: .95rem;
+      color: var(--dim);
+      line-height: 1.6;
+    }
+
+    /* ── ANIMATIONS ── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(30px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── SCROLL REVEAL ── */
+    .reveal {
+      opacity: 0; transform: translateY(24px);
+      transition: opacity .9s cubic-bezier(.2,0,.1,1), transform .9s cubic-bezier(.2,0,.1,1);
+    }
+    .reveal.visible { opacity: 1; transform: none; }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 768px) {
+      .hero { grid-template-columns: 1fr; }
+      .hero-right { grid-column: 1; align-items: flex-start; }
+      .hero-desc { text-align: left; }
+      .cards { grid-template-columns: 1fr; }
+      .quote-section { grid-template-columns: 1fr; }
+      footer { grid-template-columns: 1fr; gap: 2rem; }
+      .footer-center { font-size: 2rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="cursor"></div>
+
+  <!-- NAV -->
+  <nav>
+    <div class="nav-logo">Volta</div>
+    <div class="nav-links">
+      <a href="#">Archive</a>
+      <a href="#">Index</a>
+      <a href="#">About</a>
+      <a href="#">Subscribe</a>
+    </div>
+  </nav>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-number">I</div>
+    <div class="hero-eyebrow">Volume I &nbsp;·&nbsp; Spring 2026 &nbsp;·&nbsp; Issue 001</div>
+
+    <h1 class="hero-title">
+      On <em>Beauty</em><br>& Its Brief<br>Visitors
+    </h1>
+
+    <div class="hero-right">
+      <p class="hero-desc">
+        A journal of things that exist only once — light at the edge of afternoon,
+        the last sentence of a borrowed book, the specific weight of a Tuesday.
+      </p>
+      <a href="#" class="hero-cta">
+        Begin Reading
+        <svg width="16" height="8" viewBox="0 0 16 8" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M0 4H14M14 4L11 1M14 4L11 7" stroke="currentColor" stroke-width="1"/>
+        </svg>
+      </a>
+    </div>
+
+    <div class="hero-rule">
+      <hr>
+      <span>Scroll to explore</span>
+      <hr>
+    </div>
+  </section>
+
+  <!-- MARQUEE -->
+  <div class="marquee-wrap">
+    <div class="marquee-track">
+      <span>Fleeting Things</span><span class="dot">·</span>
+      <span>Moments Kept</span><span class="dot">·</span>
+      <span>Tender Evidence</span><span class="dot">·</span>
+      <span>What Remains</span><span class="dot">·</span>
+      <span>Against Forgetting</span><span class="dot">·</span>
+      <span>The Elsewhere Archive</span><span class="dot">·</span>
+      <!-- duplicate for seamless loop -->
+      <span>Fleeting Things</span><span class="dot">·</span>
+      <span>Moments Kept</span><span class="dot">·</span>
+      <span>Tender Evidence</span><span class="dot">·</span>
+      <span>What Remains</span><span class="dot">·</span>
+      <span>Against Forgetting</span><span class="dot">·</span>
+      <span>The Elsewhere Archive</span><span class="dot">·</span>
+    </div>
+  </div>
+
+  <!-- CARDS -->
+  <section class="section">
+    <div class="section-header reveal">
+      <span class="section-label">Selected Essays</span>
+      <h2 class="section-title">Current Issue</h2>
+    </div>
+
+    <div class="cards">
+      <!-- Card 1 -->
+      <div class="card card-1 reveal">
+        <div class="card-bg"></div>
+        <div class="card-lines">
+          <svg width="200" height="260" viewBox="0 0 200 260">
+            <circle cx="100" cy="130" r="80" fill="none" stroke="#fff" stroke-width=".5"/>
+            <circle cx="100" cy="130" r="50" fill="none" stroke="#fff" stroke-width=".5"/>
+            <circle cx="100" cy="130" r="20" fill="none" stroke="#fff" stroke-width=".5"/>
+            <line x1="20" y1="130" x2="180" y2="130" stroke="#fff" stroke-width=".5"/>
+            <line x1="100" y1="50" x2="100" y2="210" stroke="#fff" stroke-width=".5"/>
+          </svg>
+        </div>
+        <div class="card-number">01</div>
+        <div class="card-content">
+          <div class="card-tag">Essay · 12 min read</div>
+          <h3 class="card-title">The Hour Before Rain Smells Different</h3>
+          <div class="card-meta">M. Adeyemi &nbsp;·&nbsp; Sensory Memory</div>
+        </div>
+      </div>
+
+      <!-- Card 2 -->
+      <div class="card card-2 reveal" style="transition-delay:.12s">
+        <div class="card-bg"></div>
+        <div class="card-lines">
+          <svg width="200" height="260" viewBox="0 0 200 260">
+            <rect x="40" y="60" width="120" height="140" fill="none" stroke="#fff" stroke-width=".5" transform="rotate(15 100 130)"/>
+            <rect x="60" y="80" width="80" height="100" fill="none" stroke="#fff" stroke-width=".5" transform="rotate(15 100 130)"/>
+          </svg>
+        </div>
+        <div class="card-number">02</div>
+        <div class="card-content">
+          <div class="card-tag">Photography · 8 min read</div>
+          <h3 class="card-title">Photographing What Cannot Be Kept</h3>
+          <div class="card-meta">S. Petrov &nbsp;·&nbsp; Documentary Form</div>
+        </div>
+      </div>
+
+      <!-- Card 3 -->
+      <div class="card card-3 reveal" style="transition-delay:.24s">
+        <div class="card-bg"></div>
+        <div class="card-lines">
+          <svg width="200" height="260" viewBox="0 0 200 260">
+            <polygon points="100,30 185,210 15,210" fill="none" stroke="#fff" stroke-width=".5"/>
+            <polygon points="100,70 165,195 35,195" fill="none" stroke="#fff" stroke-width=".5"/>
+            <polygon points="100,110 145,180 55,180" fill="none" stroke="#fff" stroke-width=".5"/>
+          </svg>
+        </div>
+        <div class="card-number">03</div>
+        <div class="card-content">
+          <div class="card-tag">Criticism · 18 min read</div>
+          <h3 class="card-title">All Maps Are Already Wrong</h3>
+          <div class="card-meta">L. Vasconcelos &nbsp;·&nbsp; Cartography & Loss</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- QUOTE SECTION -->
+  <section class="quote-section">
+    <div class="reveal">
+      <div class="quote-mark">"</div>
+      <p class="quote-text">
+        To notice something is already an act of tenderness. You have taken it out of the anonymous flow of the world and said: this one, this particular light, this exact weight of silence.
+      </p>
+      <div class="quote-attr">— Volta, Editorial Manifesto, 2026</div>
+    </div>
+
+    <div class="quote-right reveal" style="transition-delay:.2s">
+      <div class="stat-item">
+        <div class="stat-num">14<em>,</em>000</div>
+        <div class="stat-desc">Subscribers worldwide</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num">3<em>.</em>2<em>M</em></div>
+        <div class="stat-desc">Words published since 2020</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num">87</div>
+        <div class="stat-desc">Countries reached last season</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-left">
+      <div class="footer-copy">© 2026 Volta Journal. All rights reserved.</div>
+      <div class="footer-links">
+        <a href="#">Privacy</a>
+        <a href="#">Terms</a>
+        <a href="#">Contact</a>
+        <a href="#">RSS</a>
+      </div>
+    </div>
+
+    <div class="footer-center">Volta</div>
+
+    <div class="footer-right">
+      Published quarterly from<br>somewhere near the sea.
+    </div>
+  </footer>
+
+  <script>
+    // Custom cursor
+    const cursor = document.getElementById('cursor');
+    document.addEventListener('mousemove', e => {
+      cursor.style.left = e.clientX + 'px';
+      cursor.style.top  = e.clientY + 'px';
+    });
+    document.querySelectorAll('a, .card').forEach(el => {
+      el.addEventListener('mouseenter', () => cursor.classList.add('big'));
+      el.addEventListener('mouseleave', () => cursor.classList.remove('big'));
+    });
+
+    // Scroll reveal
+    const reveals = document.querySelectorAll('.reveal');
+    const obs = new IntersectionObserver(entries => {
+      entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+    }, { threshold: 0.12 });
+    reveals.forEach(el => obs.observe(el));
+  </script>
+</body>
+</html>
